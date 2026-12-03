@@ -1,5 +1,7 @@
-year,River_spawners_estimates,field_method,analysis_method,residency_time,estimate confidence,class of estimate,notes
-2023,563,roving_float,AUC,12,medium,,
-2024,497,roving_float,AUC,12,medium,4,
-2025,1459,roving_float,AUC,12,medium,,
-2026,847,roving_float,AUC,12,medium,,prelim
+year,River_spawners_estimates,field_method,analysis_method,residency_time,estimate confidence,class of estimate,source,notes
+1985,5000,UNK,Expert_op?,NA,NR,NR,ASR_paper,check field methods
+2000,2000,index_floats,Expert_op?,NA,NR,NR,ASR_paper,count downstream of stillwater 1700
+2023,563,roving_float,AUC,12,medium,,Stad_files,
+2024,497,roving_float,AUC,12,medium,4,Stad_files,
+2025,1459,roving_float,AUC,12,medium,,Stad_files,
+2026,847,roving_float,AUC,12,medium,,Stad_files,prelim
