@@ -1,31 +1,70 @@
-library(here)
+library(here);library(dplyr)
 
 spn=read.csv(here('data','spawners','spawners.csv'),na.strings='X')
 hvt=read.csv(here('data','harvest','Harvest_Table.csv'))
-ages=read.csv(here('data','age','tables_by_source','ATNSOX_BCR_in-river_FSC_ages.csv'),header=T)
+ages=read.csv(here('data','age','Atnarko_R_Sockeye_BY_Ages.csv'),header=T)
 
 #total spawners brood table
-bt=data.frame(by=spn$year,spawners=as.numeric(gsub(',','',spn$total_spawn)),catch=NA,runsize=NA,U=NA,r2=NA,r3=NA,r4=NA,r5=NA,r6=NA)
+bt=data.frame(by=spn$year,spawners=as.numeric(gsub(',','',spn$total_spawn)),catch=NA,runsize=NA,U=NA,r3=NA,r4=NA,r5=NA,r6=NA)
 bt$catch=hvt$Catch[match(bt$by,hvt[,1])]
 bt$runsize[10:60]=apply(bt[10:60,2:3],1,sum)
 bt$U=bt$catch/bt$runsize
 
-tot.age=apply(ages[,2:6],2,sum)
+#age distributions
+#remove escapement estimates in the river
+ages=subset(ages,ages[,13]!='n')
+#remove commercial harvest age samples
+ages=subset(ages,ages[,8]!='Commercial')
+
+#fsc vs, escapement ages
+colnames(ages)[1]='year'
+fsc.a=subset(ages,ages[,8]=='in-river FSC') %>% group_by(year) %>% summarize(r2=sum(X2),r3=sum(X3),r4=sum(X4),r5=sum(X5),r6=sum(X6),total=sum(total))
+esc.a=subset(ages,ages[,8]!='in-river FSC') %>% group_by(year) %>% summarize(r2=sum(X2),r3=sum(X3),r4=sum(X4),r5=sum(X5),r6=sum(X6),total=sum(total))
+
+esc.tot=apply(esc.a[,2:6],2,sum,na.rm=T)
+#age proprtions for escapement years
+p.age.esc=esc.tot/sum(esc.tot)
+fsc.tot=apply(fsc.a[,2:6],2,sum,na.rm=T)
+#age proportions for fsc years
+p.age.fsc=fsc.tot/sum(fsc.tot)
+
+#FSC ages - more age 5s relative to escapement, even in matched years
+fsc.a2=subset(fsc.a,year%in%esc.a$year)
+fsc.tot2=apply(fsc.a2[,2:6],2,sum,na.rm=T)
+p.age.fsc2=fsc.tot2/sum(fsc.tot2)
+
+age.comb=ages%>%tidyr::complete(year = tidyr::full_seq(year, period = 1),
+                                fill = list(
+                                  X3 = 0,
+                                  X4 = 0,
+                                  X5 = 0,
+                                  X6 = 0,
+                                  total = 0
+                                ))%>% group_by(year) %>% summarize(r3=sum(X3),r4=sum(X4),r5=sum(X5),r6=sum(X6),total=sum(total),
+                                                                   .groups = "drop")
+
+
+tot.age=apply(age.comb[,2:5],2,sum)
 p.age.avg=tot.age/sum(tot.age)
-age2=ages[,2:7]
-#scale each year to n=100, based on average proportions
-for(i in 1:nrow(age2)){
-  if(age2[i,6]<100){
-    age2[i,1]=age2[i,1]+p.age.avg[1]*(100-age2[i,6])
-    age2[i,2]=age2[i,2]+p.age.avg[2]*(100-age2[i,6])
-    age2[i,3]=age2[i,3]+p.age.avg[3]*(100-age2[i,6])
-    age2[i,4]=age2[i,4]+p.age.avg[4]*(100-age2[i,6])
-    age2[i,5]=age2[i,5]+p.age.avg[5]*(100-age2[i,6])
-  }
+
+age.adj <- age.comb
+for(a in names(p.age.avg)) {
+  age.adj[[a]] <- ifelse(
+    age.adj$total < 100,
+    age.adj[[a]] + p.age.avg[a] * (100 - age.adj$total),
+    age.adj[[a]]
+  )
 }
-age2[,1:5]=apply(age2[,1:5],1:2,round)
-age2[,6]=rowSums(age2[,1:5])
-p.ages.adj=age2[,1:5]/age2[,6]
+age.adj$total.adj <- pmax(age.adj$total, 100)
+
+age.props <- age.adj %>%
+  mutate(
+    p3 = r3 / total.adj,
+    p4 = r4 / total.adj,
+    p5 = r5 / total.adj,
+    p6 = r6 / total.adj
+  )
+
 rownames(p.ages.adj)=ages[,1]
 
 #make new dataframe and back-fill empty years with the overall avg
