@@ -33,7 +33,7 @@ fsc.a2=subset(fsc.a,year%in%esc.a$year)
 fsc.tot2=apply(fsc.a2[,2:6],2,sum,na.rm=T)
 p.age.fsc2=fsc.tot2/sum(fsc.tot2)
 
-age.comb=ages%>%tidyr::complete(year = tidyr::full_seq(year, period = 1),
+age.comb=ages%>%tidyr::complete(year = c(1975, tidyr::full_seq(year, period = 1)),
                                 fill = list(
                                   X3 = 0,
                                   X4 = 0,
@@ -65,34 +65,16 @@ age.props <- age.adj %>%
     p6 = r6 / total.adj
   )
 
-rownames(p.ages.adj)=ages[,1]
-
 #make new dataframe and back-fill empty years with the overall avg
-age.dat=data.frame(year=seq(1975,2025),p2=NA,p3=NA,p4=NA,p5=NA,p6=NA)
-age.dat$p2=p.ages.adj$X2[match(age.dat$year,rownames(p.ages.adj))]
-age.dat$p3=p.ages.adj$X3[match(age.dat$year,rownames(p.ages.adj))]
-age.dat$p4=p.ages.adj$X4[match(age.dat$year,rownames(p.ages.adj))]
-age.dat$p5=p.ages.adj$X5[match(age.dat$year,rownames(p.ages.adj))]
-age.dat$p6=p.ages.adj$X6[match(age.dat$year,rownames(p.ages.adj))]
-
-for(i in 1:nrow(age.dat)){
-  if(is.na(age.dat[i,2])==T){
-    #age-2 recruits
-    bt[c(9+i-3),6]=p.age.avg[1]*bt[c(9+i),4]
-    bt[c(9+i-4),7]=p.age.avg[2]*bt[c(9+i),4]
-    bt[c(9+i-5),8]=p.age.avg[3]*bt[c(9+i),4]
-    bt[c(9+i-6),9]=p.age.avg[4]*bt[c(9+i),4]
-    bt[c(9+i-7),10]=p.age.avg[5]*bt[c(9+i),4]
-  }else{
-    bt[c(9+i-3),6]=age.dat[i,2]*bt[c(9+i),4]
-    bt[c(9+i-4),7]=age.dat[i,3]*bt[c(9+i),4]
-    bt[c(9+i-5),8]=age.dat[i,4]*bt[c(9+i),4]
-    bt[c(9+i-6),9]=age.dat[i,5]*bt[c(9+i),4]
-    bt[c(9+i-7),10]=age.dat[i,6]*bt[c(9+i),4]
+for(i in 1:nrow(age.props)){
+    bt[c(9+i-3),6]=age.props[i,8]*bt[c(9+i),4]
+    bt[c(9+i-4),7]=age.props[i,9]*bt[c(9+i),4]
+    bt[c(9+i-5),8]=age.props[i,10]*bt[c(9+i),4]
+    bt[c(9+i-6),9]=age.props[i,11]*bt[c(9+i),4]
   }
-}
 
-bt$recruits=apply(bt[,6:10],1,sum,na.rm=T)
+
+bt$recruits=apply(bt[,6:9],1,sum,na.rm=T)
 bt2=bt[10:54,] #keep years with full recruits - inc. 2019 brood cohort thats only missing the small number of 6-year recruits
 bt2$logRS=log(bt2$recruits/bt2$spawners)
 
