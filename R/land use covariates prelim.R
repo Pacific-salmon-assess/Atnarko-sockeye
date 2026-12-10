@@ -70,6 +70,8 @@ catch_area_union <- catch_area %>% group_by(MGMT_AREA) %>% summarize(geometry = 
 
 nux_shp <- nux %>% sf::st_intersection(plot_area_all)
 nux_shp_union <- nux_shp %>% st_union() %>% st_sf() # collapse cc_sub to one polygon
+nux_query_box <- nux_shp_union %>% st_bbox() %>% st_as_sfc()
+
 
 nux_area <- nux_shp %>% st_buffer(dist = 1000) %>% st_bbox() %>% st_as_sfc()
 nux_fish <- bc_fish %>% sf::st_intersection(nux_area)
@@ -90,23 +92,21 @@ nux_map <- ggplot() +
 
 #bcdc_get_record("https://catalogue.data.gov.bc.ca/dataset/freshwater-atlas-rivers")
 rivers_in_plot_area <- bcdc_query_geodata('f7dac054-efbf-402f-ab62-6fc4b32a619e') %>%
-  #filter(STREAM_ORDER %in% c(3,4,5)) %>%  #Defines as only streams order 3,4,5 (too many including 1 &2)
-  filter(INTERSECTS(nux_shp_union)) %>%      # not sure about this line
-  collect() %>%                           #Extracts the data
-  st_intersection(nux_shp_union)             #Where it intersects with plot line
+  filter(INTERSECTS(nux_query_box)) %>%
+  collect() %>%
+  st_intersection(nux_shp_union)
 
-#bcdc_get_record("https://catalogue.data.gov.bc.ca/dataset/freshwater-atlas-watersheds-groups")
 watersheds <- bcdc_query_geodata('51f20b1a-ab75-42de-809d-bf415a0f9c62') %>%
-  filter(INTERSECTS(nux_shp_union)) %>%      # not sure about this line
-  collect() %>%                           #Extracts the data
-  st_intersection(nux_shp_union)             #Where it intersects with plot line
+  filter(INTERSECTS(nux_query_box)) %>%
+  collect() %>%
+  st_intersection(nux_shp_union)
 
-bcdc_get_record("https://catalogue.data.gov.bc.ca/dataset/freshwater-atlas-stream-network")
 all_streams <- bcdc_query_geodata("92344413-8035-4c08-b996-65a9b3f62fca") %>%
-  filter(INTERSECTS(nux_shp_union)) %>%
-  filter(STREAM_ORDER%in% c(3,4,5,6)) %>%
-  collect() %>%                           #Extracts the data
-  st_intersection(nux_shp_union)             #Where it intersects with plot line
+  filter(INTERSECTS(nux_query_box)) %>%
+  filter(STREAM_ORDER %in% c(3,4,5,6)) %>%
+  collect() %>%
+  st_intersection(nux_shp_union)
+
 
 bella_coola <- rivers_in_plot_area[rivers_in_plot_area$GNIS_NAME_1%in%c("Bella Coola River","Atnarko River","Talchako River") & rivers_in_plot_area$WATERSHED_GROUP_CODE%in%c("BELA","ATNA"),]
 
@@ -114,7 +114,7 @@ coast_line <- bchres %>% st_intersection(plot_area_all)
 
 #Below is to get a dataset of lakes in plot box
 lakes_in_plot_area <- bcdc_query_geodata("freshwater-atlas-lakes") %>%
-  filter(INTERSECTS(nux_shp_union)) %>%
+  filter(INTERSECTS(nux_query_box)) %>%
   collect() %>%
   st_intersection(nux_shp_union)
 
